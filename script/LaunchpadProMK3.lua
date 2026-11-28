@@ -115,7 +115,7 @@ local ACTIONS = {
 	[19] = { label = "Print to clip", plain = "launch scene 8", shift = "scene 8 label function" },
 	[10] = { label = "Record", plain = "arm / disarm recording", shift = "overdub" },
 	[20] = { label = "Play", plain = "play / stop", shift = "loop on / off" },
-	[30] = { label = "Fixed length", plain = "unmapped stub", shift = "cycle the automation filter" },
+	[30] = { label = "Fixed length", plain = "toggle fixed length recording (hold: bar length selector 1-8 + switch on)", shift = "cycle the automation filter" },
 	[40] = { label = "Quantize", plain = "apply quantize", shift = "apply quantize" },
 	[50] = { label = "Duplicate", plain = "hold: duplicate clip (origin, then target)", shift = "hold: duplicate clip" },
 	[60] = { label = "Clear", plain = "hold: clear clip", shift = "hold: clear clip" },
@@ -192,6 +192,16 @@ local tempoHoldTicks = 0 -- ticks since the tempo button was pressed
 local swingMode = false -- Shift+CC8 swing page: up/down change swing
 local swingHold = nil -- LEFT.up / LEFT.down while held (auto-repeat)
 local swingHoldTicks = 0 -- ticks since the swing button was pressed
+local fixedLength = {
+	on = false, -- fixedLengthRecording (0/1)
+	bars = 4, -- NewClip.DefaultLengthBars
+	launch = 0, -- clipRecordLaunch (0-3)
+	to = 0, -- clipRecordTo (0=Overdub, 1=Play)
+	arm = 0, -- recArmMode (0/1)
+	held = false,
+	pressTick = nil,
+	HOLD_TICKS = 6,
+}
 local qlinkMode = false -- CC7 device page: Q-Link faders (Twist-driven)
 local qlinkPage = 0 -- 0 = Q-Links 0-7, 1 = Q-Links 8-15
 local qlinkCol = 0 -- last grid column touched (for Shift+up/down nudges)
@@ -1074,6 +1084,135 @@ local function trackMuted(col)
 	return H.propValue(t, "Mute") == true
 end
 
+-- Fixed Length (CC 30): toggle via SetUserSetting (Int 0/1, NOT bool).
+local function setFixedLengthRecording(on)
+	local setSetting = H.callable(mpc.engine, "SetUserSetting")
+	if not setSetting then
+		H.logOnce("fixedlength", "fixed length unavailable: engine.SetUserSetting missing")
+		return false
+	end
+	local ok = pcall(setSetting, "fixedLengthRecording", on and 1 or 0)
+	if ok then
+		fixedLength.on = on
+		H.log("fixed length: " .. (on and "on" or "off"))
+		return true
+	end
+	return false
+end
+
+local function setFixedLengthBars(bars)
+	local setSetting = H.callable(mpc.engine, "SetUserSetting")
+	if not setSetting then
+		H.logOnce("fixedlengthbars", "fixed length bars unavailable: engine.SetUserSetting missing")
+		return false
+	end
+	local ok = pcall(setSetting, "NewClip.DefaultLengthBars", bars)
+	if ok then
+		fixedLength.bars = bars
+		H.log("fixed length bars: " .. bars)
+		return true
+	end
+	return false
+end
+
+function H.setRecordLaunch(v)
+	local setSetting = H.callable(mpc.engine, "SetUserSetting")
+	if not setSetting then
+		H.logOnce("reclaunch", "record launch unavailable: engine.SetUserSetting missing")
+		return false
+	end
+	local ok = pcall(setSetting, "clipRecordLaunch", v)
+	if ok then
+		fixedLength.launch = v
+		H.log("record launch: " .. v)
+		return true
+	end
+	return false
+end
+
+function H.setClipRecordTo(v)
+	local setSetting = H.callable(mpc.engine, "SetUserSetting")
+	if not setSetting then
+		H.logOnce("recto", "clip record to unavailable: engine.SetUserSetting missing")
+		return false
+	end
+	local ok = pcall(setSetting, "clipRecordTo", v)
+	if ok then
+		fixedLength.to = v
+		H.log("clip record to: " .. v)
+		return true
+	end
+	return false
+end
+
+function H.setRecArmMode(v)
+	local setSetting = H.callable(mpc.engine, "SetUserSetting")
+	if not setSetting then
+		H.logOnce("recarm", "record arm unavailable: engine.SetUserSetting missing")
+		return false
+	end
+	local ok = pcall(setSetting, "recArmMode", v)
+	if ok then
+		fixedLength.arm = v
+		H.log("record arm: " .. v)
+		return true
+	end
+	return false
+end
+
+local function paintFixedLengthGrid()
+	for row = 0, GRID_ROWS - 1 do
+		for col = 0, GRID_COLS - 1 do
+			local idx = 10 * (8 - row) + col + 1
+			local lit = false
+			local colour = C.dim
+			if row == 2 then
+				-- Record Launch 0-3 (4 buttons)
+				lit = col < 4 and col == fixedLength.launch
+				colour = C.cyan
+			elseif row == 3 then
+				-- Clip Record To 0-1 (2 buttons)
+				lit = col < 2 and col == fixedLength.to
+				colour = C.green
+			elseif row == 4 then
+				-- Record Arm 0-1 (2 buttons)
+				lit = col < 2 and col == fixedLength.arm
+				colour = C.magenta
+			elseif row == 5 then
+				-- Bars 1-8
+				lit = col < fixedLength.bars
+				colour = C.orange
+			end
+			if lit then
+				ledCol(idx, colour)
+			else
+				ledCol(idx, C.dim)
+			end
+		end
+	end
+end
+
+function H.handleFixedLengthPad(col, row)
+	if col < 0 or col >= GRID_COLS or row < 0 or row >= GRID_ROWS then
+		return
+	end
+	if row == 2 and col < 4 then
+		H.setRecordLaunch(col)
+	elseif row == 3 and col < 2 then
+		H.setClipRecordTo(col)
+	elseif row == 4 and col < 2 then
+		H.setRecArmMode(col)
+	elseif row == 5 then
+		setFixedLengthBars(col + 1)
+		setFixedLengthRecording(true)
+	end
+	paintAll()
+end
+
+function H.fixedLengthPressed()
+	fixedLength.pressTick = ticks
+end
+
 -- One clip slot from its live property State (MPK semantics, device-verified):
 -- < 2 empty, 2 = stopped (the clip's Colour, alpha ignored), 3-5 = playing or
 -- queued (green), >= 6 = recording (red). Selected empty slots light dim white
@@ -1196,6 +1335,10 @@ local function paintGrid()
 	end
 	if qlinkMode then
 		paintQlinkGrid()
+		return
+	end
+	if fixedLength.held then
+		paintFixedLengthGrid()
 		return
 	end
 	if adjustMode then
@@ -1405,7 +1548,11 @@ local function paintLeft()
 	else
 		ledCol(LEFT.record, C.dim)
 	end
-	ledOff(LEFT.fixedLength)
+	if fixedLength.on then
+		ledCol(LEFT.fixedLength, C.green)
+	else
+		ledCol(LEFT.fixedLength, C.dim)
+	end
 	local quantizeAvailable = mpc.controlSurface ~= nil and mpc.controlSurface.quantizeApply ~= nil
 	if not quantizeAvailable then
 		ledCol(LEFT.quantize, C.off)
@@ -1442,6 +1589,16 @@ paintAll = function()
 	paintTop()
 	paintLeft()
 	paintRight()
+	flushLEDs()
+end
+
+
+local function doFixedLengthToggle()
+	if not H.requireProject("fixed length") then
+		return
+	end
+	setFixedLengthRecording(not fixedLength.on)
+	paintLeft()
 	flushLEDs()
 end
 
@@ -1608,6 +1765,8 @@ local function closeGridStates()
 	swingMode = false
 	tempoHold = nil
 	swingHold = nil
+	fixedLength.held = false
+	fixedLength.pressTick = nil
 	clipOp = nil
 	clipOrigin = nil
 	lastPadCol, lastPadRow, lastPadTick = nil, nil, -100
@@ -2538,6 +2697,8 @@ function LaunchpadProMK3.HandleMIDINoteOn(channel, note, velocity)
 				handleAdjustPad(col, row)
 			elseif qlinkMode then
 				handleQlinkPad(col, row)
+			elseif fixedLength.held then
+				H.handleFixedLengthPad(col, row)
 			elseif not tempoMode and not swingMode then
 				doClip(col, row)
 			end
@@ -2578,6 +2739,16 @@ local function ccRelease(cc)
 	if cc == LEFT.up or cc == LEFT.down then
 		tempoHold = nil
 		swingHold = nil
+	end
+	-- fixed length: release decides tap (toggle) vs hold (selector exit)
+	if cc == LEFT.fixedLength then
+		if not fixedLength.held and fixedLength.pressTick then
+			doFixedLengthToggle() -- quick tap: toggle
+		end
+		fixedLength.pressTick = nil
+		fixedLength.held = false
+		paintAll()
+		flushLEDs()
 	end
 	-- only the button that is actually held clears the hold; releasing a
 	-- shift-function button must not drop a function held from before Shift
@@ -2772,6 +2943,7 @@ local PRESS = {
 		doTransport("play")
 	end,
 	[LEFT.record] = doRecordToggle,
+	[LEFT.fixedLength] = H.fixedLengthPressed,
 	[LEFT.quantize] = doQuantize,
 	[LEFT.duplicate] = function()
 		armClipOp("duplicate")
@@ -2943,6 +3115,11 @@ function LaunchpadProMK3.HandleTimer()
 		if swingHoldTicks % interval == 0 then
 			changeSwing(swingHold == LEFT.up and 1 or -1)
 		end
+	end
+	-- fixed length: activate the bar selector after the hold threshold
+	if fixedLength.pressTick and not fixedLength.held and (ticks - fixedLength.pressTick) >= fixedLength.HOLD_TICKS then
+		fixedLength.held = true
+		paintAll()
 	end
 	if layoutQuerySent and not programmerEntered and ticks >= 1 then
 		sendLayout(0x11, 0)
