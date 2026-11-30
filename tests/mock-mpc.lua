@@ -631,6 +631,12 @@ local mpc = {
 			return popupProp.value
 		end,
 	},
+	engine = {
+		SetUserSetting = function(key, value)
+			record("SetUserSetting", key, value)
+			return true
+		end,
+	},
 }
 
 local dev = {

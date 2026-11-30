@@ -8,7 +8,7 @@ Sources: the Novation LPP3 programmer's reference (see CONTRIBUTING.md) and the 
 - **Right column** (scene launch): CC 19,29,39,49,59,69,79,89, bottom first. (GOLDEN SCENE01-08)
 - **Bottom row** (track control): CC 1-8. (GOLDEN BTN01-08)
 - **Second bottom row**: CC 101-108 — track select (user-confirmed; NOT 10-80). (GOLDEN BTN101-108)
-- **Left column**: CC 10,20,30,40,50,60,70,80 bottom-up. **CC 30 is absent from the learned codec** (GOLDEN has BTN10,20,40,... — no BTN30); its physical button still exists but emits nothing in this capture — resolve on hardware.
+- **Left column**: CC 10,20,30,40,50,60,70,80 bottom-up. **CC 30 is absent from the learned codec** (GOLDEN has BTN10,20,40,... — no BTN30); its physical button still exists but emits nothing in this capture. The script maps it anyway since PR #4 (tap = fixed length toggle, hold = record-option selector, Shift = automation filter cycle) — confirm on hardware that this unit emits CC 30.
 - **Top row**: CC 90-98 (Shift = CC 90, then 8 scene/mode buttons 91-98). (GOLDEN BTN90-98)
 
 ## 2. LED protocol (LPP3 doc pp.8-13)
@@ -88,7 +88,7 @@ LED feedback (phase 1): grid = clip state per API-CONTRACT §3 — Ready = track
 ## 5. Open questions (resolve on hardware, script must not assume)
 
 1. Physical positions of CC 10-80 vs CC 101-108 rows (which printed row is which under the pads).
-2. Whether CC 30 exists on this unit (absent from learn capture) and what its button does.
+2. CC 30: absent from the learn capture but now mapped by the script (PR #4 — tap = fixed length toggle, hold = record-option selector, Shift = automation filter cycle); confirm this unit emits CC 30.
 3. Top row: 8 or 9 buttons (CC 90 = Shift vs an extra mode button); GOLDEN shows 90-98 = 9 controls.
 4. Whether Shift is CC 90 (learn capture says yes; confirm by pressing).
 5. LPP3 mode management: implemented. The script queries the current layout

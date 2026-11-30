@@ -51,7 +51,7 @@ MPC clip matrix; the arrows move the window. Row 0 is the top row of pads.
 |----|--------|-------|---------------|
 | 10 | Record | arm / disarm recording | overdub |
 | 20 | Play | play / stop | loop on / off |
-| 30 | Fixed length | unmapped stub | cycle the automation filter |
+| 30 | Fixed length | toggle fixed length recording (hold: bar length + record options; picking bars switches it on) | cycle the automation filter |
 | 40 | Quantize | apply quantize | apply quantize |
 | 50 | Duplicate | hold: duplicate clip (origin, then target) | hold: duplicate clip |
 | 60 | Clear | hold: clear clip | hold: clear clip |
@@ -97,6 +97,21 @@ MPC clip matrix; the arrows move the window. Row 0 is the top row of pads.
 - **Tempo page** (Shift + Device): Up/Down change the BPM.
 - **Swing page** (Shift + Stop clip): Up/Down change swing, 50-75%.
 - **Step sequencer view** (Sequencer): opens the MPC view; Shift = next bar.
+
+## Fixed length hold mode
+
+Tap CC 30 (Fixed length) toggles fixed length recording. Hold it to open the
+record-option selector on the grid; release the button to leave the selector.
+
+| Grid row | Setting | Columns | Colour |
+|----------|---------|---------|--------|
+| 2 | Record Launch (notes 61-68) | columns 1-4 = values 0-3 | cyan |
+| 3 | Clip Record To (notes 51-58) | columns 1-2, 0 = Overdub / 1 = Play | green |
+| 4 | Record Arm (notes 41-48) | columns 1-2 | magenta |
+| 5 | Default Length in Bars (notes 31-38) | columns 1-8 | orange |
+
+The bars row fills columns 1..N for the selected length; pressing a bar column
+also switches fixed length recording on.
 
 ## Colours
 

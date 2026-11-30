@@ -300,7 +300,7 @@ Primary = row trigger (scene launch); Shift = the label functions.
 |---|---|---|
 | 10 | record | press = arm/disarm recording via the MPC's own REC button (`controlSurface.record`; recording starts when the transport runs); Shift = overdub (`sequencer.Overdub`). LED: red while armed/recording, orange while overdubbing |
 | 20 | play | `IsPlaying` ? `Stop` : `Play`; Shift = loop toggle (`sequencer.Loop.value`). LED: green while playing, orange while loop is enabled, dim when stopped |
-| 30 | fixed length | stub; Shift = cycle the global automation filter (`project.AdvanceGlobalAutomationFilterType`) |
+| 30 | fixed length | tap = toggle fixed length recording (`engine.SetUserSetting('fixedLengthRecording', 0/1)`); hold = record-option selector (record launch, clip record to, record arm, 1-8 bars — picking a bar column also switches fixed length recording on); Shift = cycle the global automation filter (`project.AdvanceGlobalAutomationFilterType`) |
 | 40 | quantize/record quantize | applies quantize via `controlSurface.quantizeApply.Press()` then `Release()`; LED cyan while `sequencer.quantiser.Enabled` is on, white while available and off, off when quantizeApply is missing |
 | 50 | duplicate/double | hold duplicate, press the origin clip pad, then one or more target clip pads (`clipMatrix.CopyClip`) |
 | 60 | clear | hold clear, press one or more clip pads (`clipMatrix.DeleteClip`) |
@@ -325,7 +325,8 @@ working.
 - Volume/pan/sends menu: every track column is a value bar (cyan volume, magenta pan, one colour per send: yellow/green/blue/orange), filled from the bottom. Columns beyond `SizeNormalTracks` (empty tracks) stay dark.
 - Function buttons (CC 1-8): three states — off when the function is unavailable, a lighter grey when available, white when held/selected (the device button is white while the Q-Link page or tempo page is open).
 - Top row: current mode white, others dim; Shift white while held; note (CC 94) shows pad-mode availability (lighter grey, off without the mappings) and turns white while the mode is open; custom (CC 96) stays off (stub).
-- Left column: play green while playing, record red while recording; duplicate/clear white while available; quantize white when `controlSurface.quantizeApply` is available; up/down white while available and take the page colour while a fader menu, tempo page, swing page or Q-Link page is open (cyan volume, magenta pan, send colour, white tempo, yellow swing, cyan Q-Link). Fixed length is a stub and stays off.
+- Left column: play green while playing, record red while recording; duplicate/clear white while available; quantize white when `controlSurface.quantizeApply` is available; fixed length (CC 30) green while fixed length recording is on and white while the hold selector is open, dim otherwise; up/down white while available and take the page colour while a fader menu, tempo page, swing page or Q-Link page is open (cyan volume, magenta pan, send colour, white tempo, yellow swing, cyan Q-Link).
+- Fixed length / record options: the settings go through `engine.SetUserSetting`, which is write-only (no getter), so the LEDs mirror the last value the script wrote — if the settings were changed on the MPC side they can be stale until the same control is pressed twice (only the fixed-length on/off bit has a documented re-sync).
 - Right column: current mode white, others dim; logo cyan in probe mode.
 - MPC pads mode mirrors the MPC pad colours on the bottom-left 4x4 quadrant (diff-only, polled every 100 ms, `GetColour()` first).
 
@@ -335,7 +336,7 @@ cached per index, one message per paint cycle.
 ## Open questions (resolve on hardware)
 
 1. Function buttons CC 1-8: confirm the physical row (the user says 1-8).
-2. CC 30 (fixed length): absent from the learn artifact; does the unit emit it?
+2. CC 30 (fixed length): now handled by the script (PR #4 — tap toggles fixed length recording, hold opens the record-option selector, Shift cycles the automation filter) but absent from the learn artifact; confirm this unit emits CC 30.
 3. Top row: 8 or 9 buttons (CC 90 = Shift vs an extra mode button).
 4. Shift = CC 90: confirm by pressing.
 5. LPP3 mode: the script enters Programmer mode automatically (layout query + select 0x11) and restores the prior layout on unload; device-verified 2026-11-17.

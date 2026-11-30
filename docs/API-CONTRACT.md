@@ -8,6 +8,7 @@ Citation keys:
 - **FINDINGS** = the mpc-controllers findings doc (see CONTRIBUTING.md)
 - **CAPS / LIMS** = the mpc-controllers capabilities/limitations docs (see CONTRIBUTING.md)
 - **GOLDEN** = `modules/ctrl-ce/port/midi/tests/learn-golden-lpp3.h` (LPP3 learn artifact)
+- **LUA-API-DUMP** = `docs/LUA-API-DUMP.md` (the 3.10.1.8 `mpc`/`dev` table dump, captured 2026-11-17; cited by line)
 
 Unless marked **[3.10.1]**, verified on device at 3.10.0.49; FINDINGS 30 confirms the same script API/signing on 3.10.1.8.
 
@@ -127,6 +128,7 @@ One control per Force button: `arp assignA assignB clip clipStop copy crossfader
 
 - `mpc.ui.ShowTUIFeedback(str)` — on-screen message. FL.lua:771, 1333; FINDINGS 18.
 - `mpc.engineMode` — `RequestModeChange(name)`, `GetAvailableModes()` (table of strings, log them), `CurrentMode` (prop). Names undocumented; try candidate lists. FL.lua:1044-1056, 1280-1284; NK:276-297.
+- `mpc.engine.SetUserSetting(key, value)` — write-only user-setting write (the dump lists `SetUserSetting` on `MPC.engine` but no getter; LUA-API-DUMP line 561). **Status**: existence is from the dump; the fixed-length/record-options behaviour below is reported on the contributor's unit (PR #4) and not yet verified in this repo's device runs. Keys used by the CC 30 selector: `fixedLengthRecording` 0/1 (Int, not bool), `clipRecordLaunch` 0-3, `clipRecordTo` 0 = Overdub / 1 = Play, `recArmMode` 0-1, `NewClip.DefaultLengthBars` 1-8. Because there is no getter, the script caches the last value it wrote for the LEDs — they can be stale until the same control is pressed twice (see LIMITATIONS).
 - `dev.timer.Start(ms)` / `.Stop()` — HandleTimer cadence. FL.lua:1418; APC:447.
 - `popups.*` — listed in CAPS; treat optional/unguarded usage.
 - `mpc.features.UseClipWorkflow.value` — gate the clip surface (APC:418-423).

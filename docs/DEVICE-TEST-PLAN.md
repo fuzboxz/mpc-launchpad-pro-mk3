@@ -61,6 +61,33 @@ journalctl -u acvs -o cat --no-pager | grep LaunchpadProMK3
 | 4b.3 | Chord repeat / Note / Session / Q-Link from the keys page | leaves cleanly (`pad perform off` when we engaged it, Main screen, bindings restored, clip grid works) |
 | 4b.4 | A dialog YOU open (New Project etc.) | never auto-closed by the script |
 
+## 4c. Fixed length (CC 30)
+
+1. Tap CC 30. Expect `fixed length: on` (writes `engine.SetUserSetting('fixedLengthRecording', 1)`);
+   tap again. Expect `fixed length: off`. The button LED is green while fixed length recording
+   is on, dim when off.
+2. Hold CC 30 (>= 6 timer ticks, 50 ms each = ~300 ms). Expect the grid to become the
+   record-option selector — four rows: row 2 (notes 61-68) clip record launch 0-3 (cyan),
+   row 3 (notes 51-58) clip record to 0 = Overdub / 1 = Play (green), row 4 (notes 41-48)
+   record arm 0-1 (magenta), row 5 (notes 31-38) new-clip default length 1-8 bars (orange,
+   filled 1..N). The CC 30 LED is white while the selector is held.
+3. Press notes 61-64 (row 2). Expect `record launch: 0` .. `record launch: 3`.
+4. Press notes 51/52 (row 3). Expect `clip record to: 0` (Overdub) / `clip record to: 1` (Play).
+5. Press notes 41/42 (row 4). Expect `record arm: 0` / `record arm: 1`.
+6. Press a row-5 pad, e.g. note 33 (3 bars). Expect `fixed length bars: 3`; pressing any bar
+   column also switches fixed length recording on (journal `fixed length: on`).
+7. Release CC 30. Expect the selector to close and the clip grid to return.
+8. Open a fader menu (CC 4-6), the tempo page (Shift + CC 7), the swing page (Shift + CC 8),
+   the Q-Link page (CC 7) or the pads mode (CC 94), then hold CC 30: the selector must not
+   override the open page/mode (the grid and pads stay with it).
+9. Shift + CC 30. Expect `automation filter: cycled` — the Shift function is unchanged.
+10. In the MPC's record dialog (record options on the hardware), confirm the values the
+    script wrote are what the screen shows: record launch mode, clip record to
+    (Overdub/Play), record arm mode, default new-clip length in bars — and that fixed
+    length recording actually limits a recording to the set bar length.
+11. The option LEDs are write-only mirrors (`engine.SetUserSetting` has no getter): after
+    changing the settings on the MPC side they may need two presses to sync again.
+
 ## 5. Track functions
 
 1. Hold CC 1 (record arm), press CC 101 (track 0). Expect `hold recArm`, then
