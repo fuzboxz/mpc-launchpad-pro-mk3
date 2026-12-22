@@ -31,6 +31,13 @@ rewrites the `checksum=` line. The same salt gives the correct checksum for Akai
 
 If you have a different build, pass `MPC_SALT` (36 chars) instead of a binary.
 
+## MPC OS 3.11 and later: the unsigned build
+
+MPC OS 3.11 runs a script that has no valid checksum when **UNVERIFIED CONTROLLER SCRIPTS** is on (Preferences > Enhancements), so there is nothing to sign.
+Use the `-mpc311.zip` of a release (or `script/package-311.sh <version>`): it holds one folder with the `.ini` (no `checksum` line), the readable `.lua` and
+the docs. Copy the folder into `Devices/` inside `MPC Documents` on the internal drive (`Force Documents` on a Force), turn the enhancement on (off and on
+if it already is, so MPC rescans), and plug the Launchpad in. Sections 2 and 3 below are for MPC OS 3.10.
+
 ## 3. Copy to the device
 
 The release zip (`mpc-launchpad-pro-mk3-v<version>.zip`) contains the signed
